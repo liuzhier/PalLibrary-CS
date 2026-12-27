@@ -25,6 +25,8 @@ src/PalLib/
 ```bash
 dotnet build -c Release
 dotnet test tests/PalLibrary.Tests -c Release
+# 含零售 FIRE.MKF chunk19 抽出的 unpak 对照夹具（Fixtures/fire_chunk19.bin）
+# 若本机有完整游戏数据，可将 PAL_GAME_PATH 指到目录以跑 PalArchive 集成测
 dotnet publish -c Release -o publish/managed
 
 # Native AOT

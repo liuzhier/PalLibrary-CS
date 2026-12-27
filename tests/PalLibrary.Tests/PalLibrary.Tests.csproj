@@ -14,4 +14,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\PalLibrary.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="Fixtures\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
