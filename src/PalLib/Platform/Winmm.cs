@@ -6,9 +6,8 @@ using System.Text;
 namespace PalLib;
 
 /// <summary>
-/// winmm shim for the MCI calls PALOLD.DLL makes (mciSendStringA for AVI
-/// playback and its "status avi mode" poll).  MCI is an OS service, so it is
-/// not part of the rendering layer SDL3 replaced.
+/// 【作用】winmm 薄封装：PALOLD.DLL 的 MCI 调用（mciSendStringA 播放 AVI 与 "status avi mode" 轮询）。
+/// MCI 为系统服务，不属于 SDL3 替换的渲染层。
 /// </summary>
 internal static class Winmm
 {
@@ -16,10 +15,14 @@ internal static class Winmm
     private static extern int mciSendString(string command, StringBuilder returnString, int returnLength, IntPtr hwndCallback);
 
     /// <summary>
-    /// mciSendStringA(command, buffer, returnLength, 0) with an empty string when
-    /// MCI reports an error.  The ANSI and wide entry points differ only in the
-    /// character width of the return buffer.
+    /// 【作用】发送 MCI 命令并取回字符串结果（mciSendStringA(command, buffer, returnLength, 0)）。
+    /// 出错时返回空字符串。ANSI/宽字符入口仅返回缓冲字符宽度不同。
     /// </summary>
+    /// <param name="command">MCI 命令字符串。</param>
+    /// <param name="returnLength">返回缓冲字符容量。</param>
+    /// <returns>
+    /// 【返回值】成功时为 MCI 返回文本；失败为空串。
+    /// </returns>
     public static string SendString(string command, int returnLength)
     {
         var buffer = new StringBuilder(returnLength > 0 ? returnLength : 1);
@@ -28,8 +31,11 @@ internal static class Winmm
     }
 
     /// <summary>
-    /// mciSendStringA(command, 0, 0, 0) -- the form PlayAvi uses for every
-    /// command it sends, returning the MCI error code the branches test.
+    /// 【作用】发送无返回缓冲的 MCI 命令（PlayAvi 所用形式：mciSendStringA(command, 0, 0, 0)）。
     /// </summary>
+    /// <param name="command">MCI 命令字符串。</param>
+    /// <returns>
+    /// 【返回值】MCI 错误码（0 = 成功），供分支判断。
+    /// </returns>
     public static int SendCommand(string command) => mciSendString(command, null, 0, IntPtr.Zero);
 }

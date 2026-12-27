@@ -5,44 +5,40 @@ using System.Threading;
 namespace PalLib;
 
 /// <summary>
-/// The multimedia timer PALOLD.DLL installs with timeSetEvent(10, 5, ...) plus
-/// the frame counter it drives (dword_1000C058).
-///
-/// Two things happen on every tick: the frame counter advances (delay1/wtime
-/// spin on it) and, once a palette exists, three small palette entry rings are
-/// rotated every ten ticks so animated colours keep moving.  When an AVI is
-/// playing the timer also polls MCI every hundred ticks to notice when the
-/// movie ends.
+/// 【作用】PALOLD.DLL 用 timeSetEvent(10, 5, ...) 安装的多媒体定时器及帧计数（dword_1000C058）。
+/// 每个 tick：帧计数 +1（delay1/wtime 自旋）；调色板就绪后约每 10 tick 旋转三组色环；
+/// AVI 播放时约每 100 tick 轮询 MCI 检测影片结束。
 /// </summary>
 internal static class Clock
 {
-    /// <summary>dword_1000C058 -- advanced by TimerProc, reset by delay1/wtime.</summary>
+    /// <summary>dword_1000C058 — TimerProc 递增，delay1/wtime 清零。</summary>
     private static int frames;
 
+    /// <summary>【作用】当前帧计数（线程安全读写）。</summary>
+    /// <value>【返回值】已推进的 tick 数。</value>
     public static int Frames
     {
         get => Volatile.Read(ref frames);
         set => Volatile.Write(ref frames, value);
     }
 
-    /// <summary>dword_1000C0A8 -- palette animation tick counter.</summary>
+    /// <summary>dword_1000C0A8 — 调色板动画 tick 计数。</summary>
     private static int paletteTicks;
 
-    /// <summary>dword_1000C0AC -- AVI status poll counter.</summary>
+    /// <summary>dword_1000C0AC — AVI 状态轮询 tick 计数。</summary>
     private static int aviTicks;
 
-    /// <summary>dword_1000C068 -- set while an AVI is playing (see PlayAvi).</summary>
+    /// <summary>【作用】是否正在播放 AVI（dword_1000C068，见 PlayAvi）。</summary>
     public static bool AviPlaying;
 
     /// <summary>
-    /// dword_1000C06C -- not a plain flag.  PlayAvi stores -1 for an
-    /// interruptible movie and 0 otherwise; TimerProc turns 0 into 1 on the
-    /// first status poll, and sub_10001C3C only lets a key/click stop the movie
-    /// while the value is exactly 1.  Keeping the raw int preserves that.
+    /// 【作用】AVI 可中断状态（dword_1000C06C）。PlayAvi 可中断存 -1、否则 0；
+    /// TimerProc 首次轮询把 0 变为 1；仅当值为 1 时按键/点击可跳过。
     /// </summary>
     public static int AviStarted;
 
-    /// <summary>True while the multimedia timer is actually running.</summary>
+    /// <summary>【作用】多媒体定时器是否正在运行。</summary>
+    /// <value>【返回值】true 表示 Timer 实例存活。</value>
     public static bool Active => timer != null;
 
     /// <summary>uTimerID != 0, i.e. settimer() has already been called once.</summary>
@@ -51,8 +47,8 @@ internal static class Clock
     private static Timer timer;
 
     /// <summary>
-    /// settimer @ 0x100025DA: timeSetEvent(10 ms delay, 5 ms resolution,
-    /// TimerProc, 0, TIME_PERIODIC), guarded by "uTimerID == 0".
+    /// 【作用】启动 10 ms 周期定时器（settimer @ 0x100025DA）。
+    /// 对应 timeSetEvent(10, 5, TimerProc, 0, TIME_PERIODIC)，受 uTimerID==0 守卫。
     /// </summary>
     public static void Start()
     {
@@ -63,11 +59,8 @@ internal static class Clock
     }
 
     /// <summary>
-    /// killtimer @ 0x1000260A: timeKillEvent(uTimerID) when it is non-zero.
-    ///
-    /// [ORIG-BUG] timeKillEvent does not clear uTimerID, so a later settimer()
-    /// sees a "live" id and never re-arms the timer.  That wart is preserved:
-    /// <see cref="timerArmed"/> is deliberately left set.
+    /// 【作用】停止定时器（killtimer @ 0x1000260A）。
+    /// 【原版缺陷】timeKillEvent 不清除 uTimerID，之后 settimer 不再武装；本实现保留。
     /// </summary>
     public static void Stop()
     {
@@ -92,7 +85,7 @@ internal static class Clock
         }
     }
 
-    /// <summary>TimerProc @ 0x1000243B.</summary>
+    /// <summary>【作用】定时器回调体（TimerProc @ 0x1000243B）：帧计数、色环、AVI 轮询。</summary>
     public static void Tick()
     {
         Interlocked.Increment(ref frames);
@@ -140,9 +133,7 @@ internal static class Clock
     }
 
     /// <summary>
-    /// The MCI poll TimerProc performs every hundred ticks (about one second):
-    /// promote the "started" marker from 0 to 1 and stop the movie once the
-    /// avivideo driver no longer reports "playing".
+    /// 【作用】约每秒一次的 MCI 状态轮询：started 0→1；非 playing 则结束影片。
     /// </summary>
     public static void PollAviStatus()
     {
@@ -153,9 +144,10 @@ internal static class Clock
     }
 
     /// <summary>
-    /// The memcpy/memcpy/store triple in TimerProc: move <paramref name="dwords"/>
-    /// dwords one slot towards the front and put the first one after them.
+    /// 【作用】将调色板环左移一项（TimerProc 中的 memcpy 三元组）。
     /// </summary>
+    /// <param name="firstEntry">环起始索引。</param>
+    /// <param name="dwords">环长度（以 dword/项计）。</param>
     private static void RotateEntries(int firstEntry, int dwords)
     {
         var entries = Screen.Palette.Entries;

@@ -5,37 +5,30 @@ using SDL3;
 namespace PalLib;
 
 /// <summary>
-/// DirectInput keyboard layer (byte_10010590 / byte_1000C070).
-///
-/// The original creates an IDirectInput device for GUID_SysKeyboard
-/// (byte_1000B008), asks for the 256-byte DIK_* device state on every ReadKey
-/// and maps scan codes to game key numbers through a 27-entry table.  SDL3
-/// reports the same information as one byte per SDL scancode, so the only thing
-/// that has to be translated is the scan code numbering; the game key table is
-/// copied byte for byte out of PALOLD.DLL.
+/// 【作用】DirectInput 键盘层（byte_10010590 / byte_1000C070）。
+/// 原版对 GUID_SysKeyboard 创建设备，每次 ReadKey 取 256 字节 DIK 状态，经 27 项表映射为游戏键。
+/// SDL3 以扫描码字节提供同等信息；游戏键表原样来自 PALOLD.DLL。
 /// </summary>
 internal static unsafe class Keyboard
 {
-    /// <summary>Size of the DirectInput keyboard state block (GetDeviceState(0x100)).</summary>
+    /// <summary>【作用】DirectInput 键盘状态块长度（GetDeviceState(0x100)）。</summary>
     public const int KeyCount = 256;
 
-    /// <summary>byte_10010590 -- 256 DIK_* device states, 0x80 = pressed.</summary>
+    /// <summary>【作用】当前 256 键 DIK 状态（byte_10010590），0x80=按下。</summary>
     public static readonly byte[] Raw = new byte[KeyCount];
 
     /// <summary>
-    /// Scan codes held down by the automated checks (DebugApi.HoldKey) instead of
-    /// a real keyboard.  DirectInput has no such channel, so this is test-only:
-    /// Poll starts from this block and ORs the live SDL state on top.
+    /// 【作用】自动化测试强制按下的扫描码（DebugApi.HoldKey）；Poll 时与 SDL 状态 OR。
     /// </summary>
     public static readonly byte[] Forced = new byte[KeyCount];
 
-    /// <summary>dword_1000C04C -- the IDirectInput object created by InitInput.</summary>
+    /// <summary>【作用】InitInput 是否已创建 IDirectInput 对象（dword_1000C04C）。</summary>
     public static bool InputCreated;
 
-    /// <summary>dword_1000C050 -- the keyboard device created by InitInput.</summary>
+    /// <summary>【作用】InitInput 是否已创建键盘设备（dword_1000C050）。</summary>
     public static bool DeviceCreated;
 
-    /// <summary>CKey walks 0x1B entries of <see cref="KeyMap"/>.</summary>
+    /// <summary>【作用】CKey 遍历的键映射项数（0x1B）。</summary>
     public const int MapCount = 0x1B;
 
     /// <summary>

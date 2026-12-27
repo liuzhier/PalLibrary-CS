@@ -5,6 +5,7 @@
 - 目标框架：**.NET 11**
 - 支持 **Native AOT** 发布为原生共享库
 - 公开 API 注释含中文 **【作用】/ 参数 /【返回值】**
+- API 索引见 [docs/API.md](docs/API.md)
 
 ## 结构
 
@@ -25,7 +26,7 @@ src/PalLib/
 dotnet build -c Release
 dotnet publish -c Release -o publish/managed
 
-# Native AOT（示例）
+# Native AOT
 dotnet publish -c Release -r linux-x64 -p:PublishAot=true -o publish/aot-linux-x64
 dotnet publish -c Release -r win-x64   -p:PublishAot=true -o publish/aot-win-x64
 ```
