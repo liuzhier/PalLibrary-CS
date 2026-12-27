@@ -148,11 +148,13 @@ internal static unsafe class SpriteTree
 public static unsafe partial class PalApi
 {
     /// <summary>
-    /// 【作用】addtre @ 0x10003574: append one request {x, y, w, sprite} to the list.
-    /// The original returns the sprite pointer; the list stops accepting
-    /// entries once 2560 bytes are used.
+    /// 【作用】向精灵请求树追加一项（addtre）。
     /// </summary>
-    /// <returns>【返回值】见实现与原版约定。</returns>
+    /// <param name="x">X。</param>
+    /// <param name="y">Y。</param>
+    /// <param name="w">深度/宽度字段。</param>
+    /// <param name="sprite">精灵数据指针。</param>
+    /// <returns>【返回值】新节点指针。</returns>
     public static IntPtr addtre(short x, short y, short w, IntPtr sprite)
     {
         var offset = SpriteTree.ByteCount;
@@ -170,16 +172,17 @@ public static unsafe partial class PalApi
     }
 
     /// <summary>cleartre @ 0x10003683: forget every pending request.</summary>
+    /// <summary>
+    /// 【作用】清空精灵请求树（cleartre）。
+    /// </summary>
     public static void cleartre() => SpriteTree.ByteCount = 0;
 
     /// <summary>
-    /// 【作用】ntre @ 0x100035BC: sort the pending requests by y and submit each one
-    /// through putipna.  <paramref name="doubleNodes"/> is the original's first
-    /// argument: non-zero means the span list uses 20 bytes per row (the
-    /// two-node rows clripna writes when the background is shifted).
-    /// <paramref name="chain"/> is the span list to draw into.
+    /// 【作用】排序并绘制请求树中全部精灵（ntre）。
     /// </summary>
-    /// <returns>【返回值】见实现与原版约定。</returns>
+    /// <param name="doubleNodes">是否双节点行。</param>
+    /// <param name="chain">行 span 链。</param>
+    /// <returns>【返回值】处理过程中的结果码/计数。</returns>
     public static int ntre(short doubleNodes, IntPtr chain)
     {
         var count = (byte)((ushort)SpriteTree.ByteCount / SpriteTree.NodeSize);
@@ -209,18 +212,16 @@ public static unsafe partial class PalApi
     }
 
     /// <summary>
-    /// 【作用】clripna @ 0x1000382A: fill <paramref name="chain"/> with one row node
-    /// per screen row, rotating every source row left by
-    /// <paramref name="shift"/> pixels (a horizontal wrap of the background).
-    /// ///
-    /// The rows are taken from <paramref name="source"/> starting at
-    /// <paramref name="startRow"/> and wrapping back to row 0, which is the
-    /// vertical half of the same wrap.  When <paramref name="shift"/> is 0 each
-    /// row is a single node; otherwise every row gets two nodes (the tail that
-    /// wraps around) and the caller must pass a non-zero first argument to
-    /// <see cref="ntre"/>.
+    /// 【作用】为每屏行生成 span 节点，并按 shift 做水平环绕（clripna @ 0x1000382A）。
     /// </summary>
-    /// <returns>【返回值】见实现与原版约定。</returns>
+    /// <param name="shift">水平位移像素。</param>
+    /// <param name="startRow">源起始行。</param>
+    /// <param name="rowCount">行数。</param>
+    /// <param name="width">宽。</param>
+    /// <param name="totalRows">总行。</param>
+    /// <param name="source">源图。</param>
+    /// <param name="chain">输出链。</param>
+    /// <returns>【返回值】原版 short。</returns>
     public static short clripna(int shift, int startRow, int rowCount, int width, int totalRows,
                                 IntPtr source, IntPtr chain)
     {
@@ -284,18 +285,15 @@ public static unsafe partial class PalApi
     }
 
     /// <summary>
-    /// 【作用】putipna @ 0x10003907: overlay one run-length sprite on the span list.
-    /// ///
-    /// <paramref name="x"/>, <paramref name="y"/> is the sprite origin,
-    /// <paramref name="doubleNodes"/> selects the 10- or 20-byte row stride,
-    /// <paramref name="spriteBaseY"/> is the line below which nothing is drawn
-    /// (exmyll) and <paramref name="chain"/> is the span list base.
-    /// ///
-    /// Every row of the sprite is decoded into runs; each run replaces the
-    /// matching part of the row's span, splitting the node it lands in and
-    /// dropping the nodes it covers completely.
+    /// 【作用】将单个精灵按行链绘制（putipna）。
     /// </summary>
-    /// <returns>【返回值】见实现与原版约定。</returns>
+    /// <param name="x">绘制 X。</param>
+    /// <param name="y">绘制 Y（已含深度偏移）。</param>
+    /// <param name="doubleNodes">非 0 时每行双节点（水平环绕）。</param>
+    /// <param name="spriteBaseY">精灵基线 Y。</param>
+    /// <param name="sprite">精灵数据指针（宽高字 + 像素）。</param>
+    /// <param name="chain">行 span 链。</param>
+    /// <returns>【返回值】原版 short（宽度或高度异常时直接返回该值）。</returns>
     public static short putipna(short x, short y, short doubleNodes, short spriteBaseY,
                                 IntPtr sprite, IntPtr chain)
     {

@@ -17,6 +17,11 @@ public static unsafe partial class PalApi
     internal static short SpriteBaseY;
 
     /// <summary>exmyll @ 0x1000368E.</summary>
+    /// <summary>
+    /// 【作用】设置/返回全局精灵基线 Y（exmyll）。
+    /// </summary>
+    /// <param name="value">新的基线 Y。</param>
+    /// <returns>【返回值】写入后的值。</returns>
     public static short exmyll(short value)
     {
         SpriteBaseY = value;
@@ -24,10 +29,12 @@ public static unsafe partial class PalApi
     }
 
     /// <summary>
-    /// 【作用】exrij @ 0x10003278: convert pixel coordinates into a cell coordinate
-    /// plus the overlap flag (the diagonal half-cell case).
+    /// 【作用】像素坐标转地图格子坐标（exrij @ 0x10003278）。
     /// </summary>
-    /// <returns>【返回值】见实现与原版约定。</returns>
+    /// <param name="overlap">重叠标志输出。</param>
+    /// <param name="cellX">格子 X 输出。</param>
+    /// <param name="cellY">格子 Y 输出。</param>
+    /// <returns>【返回值】原版 short 结果。</returns>
     public static short exrij(IntPtr overlap, IntPtr cellX, IntPtr cellY)
     {
         var px = *(short*)cellX;
@@ -80,10 +87,13 @@ public static unsafe partial class PalApi
     }
 
     /// <summary>
-    /// 【作用】exgm1 @ 0x100031A5: read the u16 map cell at (x,y) after the exrij
-    /// correction and report whether bit 0x2000 is set (0 = set, 0xFFFF = clear).
+    /// 【作用】读取地图 (x,y) 处 u16 格子（exgm1 @ 0x100031A5）。
     /// </summary>
-    /// <returns>【返回值】见实现与原版约定。</returns>
+    /// <param name="x">像素/格子 X。</param>
+    /// <param name="y">Y。</param>
+    /// <param name="map">地图缓冲。</param>
+    /// <param name="output">写出格子值。</param>
+    /// <returns>【返回值】读到的格子相关 short。</returns>
     public static short exgm1(short x, ushort y, IntPtr map, IntPtr output)
     {
         var cellX = x;
@@ -127,12 +137,15 @@ public static unsafe partial class PalApi
     }
 
     /// <summary>
-    /// 【作用】exgm2 @ 0x10003210: find the first of <paramref name="count"/> 32-byte
-    /// records (skipping record <paramref name="skip"/>) that is close enough
-    /// (distance &lt; 16) and still active (record[6] &gt; 1).  On a hit
-    /// *output is cleared and 0 is returned.
+    /// 【作用】在 32 字节记录表中查找首条匹配（exgm2 @ 0x10003210）。
     /// </summary>
-    /// <returns>【返回值】见实现与原版约定。</returns>
+    /// <param name="count">记录数。</param>
+    /// <param name="skip">跳过。</param>
+    /// <param name="x">X。</param>
+    /// <param name="y">Y。</param>
+    /// <param name="records">记录表。</param>
+    /// <param name="output">输出。</param>
+    /// <returns>【返回值】匹配下标或原版约定值。</returns>
     public static short exgm2(ushort count, short skip, short x, short y, IntPtr records, IntPtr output)
     {
         short index = 0;
@@ -161,6 +174,16 @@ public static unsafe partial class PalApi
     }
 
     /// <summary>exgop @ 0x10003154: the two sprite indices of one map cell.</summary>
+    /// <summary>
+    /// 【作用】取地图格的上下层精灵索引（exgop @ 0x10003154）。
+    /// </summary>
+    /// <param name="map">地图。</param>
+    /// <param name="x">X。</param>
+    /// <param name="y">Y。</param>
+    /// <param name="cell">格子索引（字节交换存储）。</param>
+    /// <param name="lower">下层索引输出。</param>
+    /// <param name="upper">上层索引输出。</param>
+    /// <returns>【返回值】上层索引（short）。</returns>
     public static short exgop(IntPtr map, short x, short y, ushort cell, IntPtr lower, IntPtr upper)
     {
         // xchg ah, al: the cell index is stored with its two bytes exchanged.
@@ -176,10 +199,15 @@ public static unsafe partial class PalApi
     }
 
     /// <summary>
-    /// 【作用】exbb @ 0x10003363: depth test.  Writes bit 1/2 into the depth byte at
-    /// map cell (x,y,cell) when the computed depth reaches the threshold.
+    /// 【作用】深度测试，达阈值时写 depth 字节 bit（exbb @ 0x10003363）。
     /// </summary>
-    /// <returns>【返回值】见实现与原版约定。</returns>
+    /// <param name="threshold">深度阈值。</param>
+    /// <param name="x">X。</param>
+    /// <param name="y">Y。</param>
+    /// <param name="cell">格。</param>
+    /// <param name="depthBuffer">深度缓冲。</param>
+    /// <param name="tail">尾部参数。</param>
+    /// <returns>【返回值】原版 short 结果。</returns>
     public static short exbb(short threshold, short x, ushort y, ushort cell, IntPtr depthBuffer, IntPtr tail)
     {
         var index = (ushort)(x + 2 * (y + (cell << 6)));
@@ -210,11 +238,12 @@ public static unsafe partial class PalApi
     }
 
     /// <summary>
-    /// 【作用】extf @ 0x100037E0: direction index from the two slopes, looked up in
-    /// byte_1000E890 (0x1000E890).  Index 4 has no table entry and leaves the
-    /// output untouched, exactly like the original.
+    /// 【作用】由两斜率查方向索引（extf @ 0x100037E0）。
     /// </summary>
-    /// <returns>【返回值】见实现与原版约定。</returns>
+    /// <param name="output">方向输出。</param>
+    /// <param name="x">Δx。</param>
+    /// <param name="y">Δy。</param>
+    /// <returns>【返回值】方向索引。</returns>
     public static short extf(IntPtr output, short x, short y)
     {
         int index;
@@ -242,6 +271,14 @@ public static unsafe partial class PalApi
     }
 
     /// <summary>ffxy @ 0x1000352B: clamp a point into [0,maxX] x [0,maxY].</summary>
+    /// <summary>
+    /// 【作用】将坐标钳制到 [0,max]（ffxy）。
+    /// </summary>
+    /// <param name="x">X 指针（就地）。</param>
+    /// <param name="y">Y 指针（就地）。</param>
+    /// <param name="maxX">X 上限。</param>
+    /// <param name="maxY">Y 上限。</param>
+    /// <returns>【返回值】原版 short。</returns>
     public static short ffxy(IntPtr x, IntPtr y, short maxX, short maxY)
     {
         var vx = *(short*)x;
@@ -258,6 +295,11 @@ public static unsafe partial class PalApi
     }
 
     /// <summary>rhrff @ 0x100037BA: shift five 6-byte records one slot right.</summary>
+    /// <summary>
+    /// 【作用】从基址读取相关半字/标志（rhrff）。
+    /// </summary>
+    /// <param name="basePtr">基址。</param>
+    /// <returns>【返回值】读到的 short。</returns>
     public static short rhrff(IntPtr basePtr)
     {
         var p = (byte*)basePtr + 18;
@@ -275,14 +317,15 @@ public static unsafe partial class PalApi
     }
 
     /// <summary>
-    /// 【作用】vmap @ 0x1000369F: walk <paramref name="layers"/>+13 rows of map cells,
-    /// two rows per pass, and put each cell's sprite (two layers deep) at the
-    /// isometric position the listing computes.
-    /// ///
-    /// The passes run 11 columns x 2 bands x (layers+13) rows; every step is a
-    /// 16-bit accumulator in the original, so the coordinates wrap there too.
+    /// 【作用】遍历地图行并将可见格转为绘制（vmap @ 0x1000369F）。
     /// </summary>
-    /// <returns>【返回值】见实现与原版约定。</returns>
+    /// <param name="x">相机/起点 X。</param>
+    /// <param name="y">Y。</param>
+    /// <param name="layers">层数相关。</param>
+    /// <param name="map">地图。</param>
+    /// <param name="spriteTable">精灵表。</param>
+    /// <param name="dest">目标。</param>
+    /// <returns>【返回值】处理计数或原版 int。</returns>
     public static int vmap(short x, ushort y, short layers, IntPtr map, IntPtr spriteTable, IntPtr dest)
     {
         short rowStep;
@@ -351,11 +394,14 @@ public static unsafe partial class PalApi
     }
 
     /// <summary>
-    /// 【作用】exmap @ 0x100033F2: turn the 0x4000-byte mask into sprite requests (two
-    /// bits per cell), positioned relative to the camera.  The requests are
-    /// appended to the tree; ntre later submits them.
+    /// 【作用】将 0x4000 字节 mask 转为精灵请求并入树（exmap @ 0x100033F2）。
     /// </summary>
-    /// <returns>【返回值】见实现与原版约定。</returns>
+    /// <param name="cameraX">相机 X。</param>
+    /// <param name="cameraY">相机 Y。</param>
+    /// <param name="map">地图。</param>
+    /// <param name="mask">遮罩。</param>
+    /// <param name="spriteTable">精灵表。</param>
+    /// <returns>【返回值】原版 byte 结果。</returns>
     public static byte exmap(short cameraX, short cameraY, IntPtr map, IntPtr mask, IntPtr spriteTable)
     {
         var p = (byte*)mask;

@@ -26,6 +26,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="tests/**" />
+    <None Include="tests/**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="SDL3-CS" Version="3.4.20" />
   </ItemGroup>
 

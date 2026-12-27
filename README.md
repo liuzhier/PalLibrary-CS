@@ -24,6 +24,7 @@ src/PalLib/
 
 ```bash
 dotnet build -c Release
+dotnet test tests/PalLibrary.Tests -c Release
 dotnet publish -c Release -o publish/managed
 
 # Native AOT

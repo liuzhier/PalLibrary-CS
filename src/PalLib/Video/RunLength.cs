@@ -18,13 +18,10 @@ public static unsafe partial class PalApi
     // ------------------------------------------------------------ rngput ----
 
     /// <summary>
-    /// 【作用】rngput @ 0x1000404F.  Decodes a run-length command stream straight into
-    /// the back buffer.  Command layout is documented in docs/SEMANTICS.md §4.
-    /// ///
-    /// The original stops on 0x00/0x13 (unlock + present whole screen); 0x01
-    /// and 0x05 are no-ops.  All other command lengths are as in the listing.
+    /// 【作用】解码 RLE 命令流并写入后缓冲（rngput @ 0x1000404F）。0x00/0x13 结束并 Present；0x01/0x05 为空操作。
     /// </summary>
-    /// <returns>【返回值】见实现与原版约定。</returns>
+    /// <param name="stream">RLE 命令流指针。</param>
+    /// <returns>【返回值】屏幕未初始化时为 0；否则按原版路径返回（通常 0）。</returns>
     public static int rngput(IntPtr stream)
     {
         if (!Screen.Initialized) return 0;
@@ -166,6 +163,11 @@ public static unsafe partial class PalApi
     private static IntPtr explicitTarget;
 
     /// <summary>nipwseg @ 0x10003E09: 0 means "draw into the back buffer".</summary>
+    /// <summary>
+    /// 【作用】设置后续 chunk blit 的目标缓冲覆盖（nipwseg @ 0x10003E09）。0 表示画到后缓冲。
+    /// </summary>
+    /// <param name="buffer">目标缓冲指针；IntPtr.Zero 表示后缓冲。</param>
+    /// <returns>【返回值】恒为 0。</returns>
     public static int nipwseg(IntPtr buffer)
     {
         explicitTarget = buffer;
@@ -189,11 +191,12 @@ public static unsafe partial class PalApi
     }
 
     /// <summary>
-    /// 【作用】nipwa @ 0x10003907: lay a chunk list out as consecutive rows starting at
-    /// row <paramref name="top"/>.  The aligned-copy tail in the listing is
-    /// just rep movsd; the semantic is a flat memcpy across the whole region.
+    /// 【作用】将 chunk 链表按连续行铺到后缓冲（nipwa @ 0x10003907），从 top 行起。
     /// </summary>
-    /// <returns>【返回值】见实现与原版约定。</returns>
+    /// <param name="top">起始行。</param>
+    /// <param name="rows">行数。</param>
+    /// <param name="nodeList">chunk 链表头（10 字节节点）。</param>
+    /// <returns>【返回值】屏幕未初始化时为 0。</returns>
     public static int nipwa(ushort top, ushort rows, IntPtr nodeList)
     {
         if (!Screen.Initialized) return 0;
@@ -239,23 +242,13 @@ public static unsafe partial class PalApi
     }
 
     /// <summary>
-    /// 【作用】nipwb @ 0x10003D28: same chunk walk, but every byte gets the lighten
-    /// pass on its low nibble while the high nibble is carried in the upper
-    /// half of a word:
-    /// ///
-    /// <code>
-    /// w = ((pixel &amp; 0xF0) &lt;&lt; 8) | (pixel &amp; 0x0F);
-    /// w = (w &amp; 0xFF00) | (byte)(shade + (w &amp; 0xFF));   // byte add
-    /// if (carry)              w = (w &amp; 0xFF00);          // low byte cleared
-    /// else if ((sbyte)w &gt; 15) w = 0x000F;                 // clamp wipes both
-    /// out = (w &gt;&gt; 8) | (w &amp; 0xFF);
-    /// </code>
-    /// ///
-    /// The clamp branch is the one that surprises: assigning 0x0F to the whole
-    /// word also throws the preserved high nibble away, so a lit pixel whose
-    /// low nibble would exceed 15 comes out as plain 0x0F, not 0xFF.
+    /// 【作用】同 nipwa 的 chunk 遍历，但对每个字节做加亮处理（nipwb @ 0x10003D28）。
     /// </summary>
-    /// <returns>【返回值】见实现与原版约定。</returns>
+    /// <param name="buffer">目标覆盖（可 0）。</param>
+    /// <param name="shade">加亮量。</param>
+    /// <param name="rows">行数。</param>
+    /// <param name="nodeList">chunk 链表头。</param>
+    /// <returns>【返回值】屏幕未初始化时为 0。</returns>
     public static int nipwb(IntPtr buffer, int shade, ushort rows, IntPtr nodeList)
     {
         if (!Screen.Initialized) return 0;
@@ -357,12 +350,12 @@ public static unsafe partial class PalApi
     }
 
     /// <summary>
-    /// 【作用】rripa @ 0x10003E18: rebuild the 16-step ripple table with amplitude
-    /// <paramref name="amplitude"/>, then shift the data pointer of every row
-    /// node in the list by the table entry for that row, accumulating the
-    /// 320-pixel row width.
+    /// 【作用】按振幅重建 16 步水波偏移表（rripa @ 0x10003E18）。
     /// </summary>
-    /// <returns>【返回值】见实现与原版约定。</returns>
+    /// <param name="rows">参与行数。</param>
+    /// <param name="amplitude">振幅。</param>
+    /// <param name="rowList">行指针表。</param>
+    /// <returns>【返回值】原版约定返回值（通常 0）。</returns>
     public static int rripa(ushort rows, byte amplitude, IntPtr rowList)
     {
         var step = 60;
@@ -413,17 +406,21 @@ public static unsafe partial class PalApi
     }
 
     /// <summary>rripafreeze @ 0x10003EAD.</summary>
+    /// <summary>
+    /// 【作用】冻结水波相位（rripafreeze），停止偏移表动画。
+    /// </summary>
     public static void rripafreeze() => Ripple.Freeze();
 
     // ------------------------------------------------------ palette walks ----
 
     /// <summary>
-    /// 【作用】adpic @ 0x10003F8D: for <paramref name="count"/> steps with a 6-byte
-    /// stride, move dest[offset] one step towards src[offset] (this is the
-    /// "approach" used by the dissolve animations; see cvpate for the
-    /// 768-byte palette form).
+    /// 【作用】按 6 字节步进混合调色板通道（adpic @ 0x10003F8D）。
     /// </summary>
-    /// <returns>【返回值】见实现与原版约定。</returns>
+    /// <param name="destPtr">目标表。</param>
+    /// <param name="srcPtr">源表。</param>
+    /// <param name="count">步数。</param>
+    /// <param name="offset">字节偏移。</param>
+    /// <returns>【返回值】最后一次写入相关的 short 结果。</returns>
     public static short adpic(IntPtr destPtr, IntPtr srcPtr, ushort count, int offset)
     {
         var dest = (byte*)destPtr + offset;
@@ -449,14 +446,13 @@ public static unsafe partial class PalApi
     }
 
     /// <summary>
-    /// 【作用】adpic0 @ 0x10003F54: merge the low nibble of dest[offset] with the high
-    /// nibble of src[offset] across <paramref name="count"/> 6-byte steps.
-    /// ///
-    /// The listing is `ax = d&lt;&lt;8 | s; ax &amp;= 0x0FF0; al |= ah; [d] = al`,
-    /// and the value left in ax -- which is what the export returns -- is the
-    /// one *after* the merge, so the low byte is the merged nibble pair.
+    /// 【作用】合并 dest 低半字节与 src 高半字节（adpic0 @ 0x10003F54）。
     /// </summary>
-    /// <returns>【返回值】见实现与原版约定。</returns>
+    /// <param name="destPtr">目标。</param>
+    /// <param name="srcPtr">源。</param>
+    /// <param name="count">步数。</param>
+    /// <param name="offset">偏移。</param>
+    /// <returns>【返回值】最后合并结果。</returns>
     public static short adpic0(IntPtr destPtr, IntPtr srcPtr, ushort count, int offset)
     {
         var dest = (byte*)destPtr + offset;
@@ -478,6 +474,13 @@ public static unsafe partial class PalApi
     }
 
     /// <summary>getbin @ 0x10003081: *out = (value >> bit) &amp; 1.</summary>
+    /// <summary>
+    /// 【作用】取 value 的第 bit 位写入 *output（getbin @ 0x10003081）。
+    /// </summary>
+    /// <param name="output">接收 0/1 的 ushort 指针。</param>
+    /// <param name="value">源值。</param>
+    /// <param name="bit">位下标。</param>
+    /// <returns>【返回值】返回 output 指针本身。</returns>
     public static IntPtr getbin(IntPtr output, ushort value, int bit)
     {
         *(ushort*)output = (ushort)((value >> bit) & 1);
