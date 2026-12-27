@@ -4,18 +4,8 @@ using System;
 namespace PalLib;
 
 /// <summary>
-/// The surface set PALOLD.DLL builds in sub_10001000:
-///
-///   dword_1000C034  primary surface            320x200 8bpp
-///   dword_1000C038  back buffer               320x200 8bpp, DDSD_CAPS|HEIGHT|WIDTH
-///   dword_1000C03C  text line scratch surface 320x20  8bpp, color key 0xFF
-///   dword_1000C040  palette (DDPCAPS_8BIT|ALLOW256, 256 entries)
-///   dword_1000C060  display mode index (0 = 320x200)
-///
-/// The back buffer is the only surface the game locks and draws into
-/// (sub_100028F4); the screen is updated by blitting it 1:1 to the primary
-/// (sub_10002944).  Here the primary is likewise a plain 320x200 buffer, and
-/// the blit is followed by the SDL3 present.
+/// 【作用】320×200×8 后缓冲与调色板状态，对应原版 DirectDraw 表面集。
+/// Create/Release 管理生命周期；Present/Lock/Unlock 供绘制路径使用。
 /// </summary>
 internal static class Screen
 {

@@ -6,25 +6,8 @@ using SDL3;
 namespace PalLib;
 
 /// <summary>
-/// The DirectSound layer of PALOLD.DLL, rebuilt on one SDL3 audio stream.
-///
-/// The original keeps 512 independent <c>IDirectSoundBuffer</c> slots, each one
-/// a whole WAV file loaded from the bank named by <c>PathName</c>, and plays at
-/// most one instance of each.  Here the same 512 slots exist as sample arrays,
-/// all mixed into a single 22050 Hz / mono / signed 8-bit SDL stream, which is
-/// the format InitDSound forces on the primary buffer.
-///
-/// Two deliberate differences, both forced by the platform swap:
-///
-///   * a buffer is a plain byte array instead of a DirectSound buffer, so a WAV
-///     whose format is not 8-bit mono 22050 Hz is converted once on load
-///     (DirectSound would have resampled it inside the driver);
-///   * "playing" means "the mixer still has samples left", there is no
-///     GetStatus/Stop pair.
-///
-/// Everything the game can observe is preserved: which slot is loaded, the loop
-/// byte each slot carries (FlushDSound keys off it), and that PlayDSound
-/// restarts a slot from its first sample.
+/// 【作用】DirectSound 层的 SDL3 重建：512 槽采样 + 单路 22050 Hz 单声道 8 位混音流。
+/// 对外契约（加载/循环/Play 重启/Flush 非循环）与原版一致。
 /// </summary>
 internal static unsafe class Sound
 {

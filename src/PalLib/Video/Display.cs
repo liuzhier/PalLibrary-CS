@@ -6,13 +6,8 @@ using SDL3;
 namespace PalLib;
 
 /// <summary>
-/// SDL3 presentation backend.
-///
-/// This replaces the DirectDraw half of PALOLD.DLL: no primary/back surface
-/// pair, no SetDisplayMode, no Blt-to-screen.  The port keeps the game's
-/// 320x200 palettized buffer and uploads it to a streaming XRGB8888 texture
-/// once per frame.  Everything the game draws is unchanged; only the final
-/// pixels-to-window step is new.
+/// 【作用】SDL3 呈现后端，替代 PALOLD.DLL 的 DirectDraw 半部。
+/// 保留游戏 320×200 调色板缓冲，每帧上传到 XRGB8888 流式纹理；绘制逻辑不变，仅最终上屏路径为新实现。
 /// </summary>
 internal static unsafe class Display
 {
@@ -26,17 +21,15 @@ internal static unsafe class Display
     private static int frameWidth;
     private static int frameHeight;
 
-    /// <summary>The subsystems <see cref="Open"/> brings up, so <see cref="Close"/>
-    /// takes down exactly those and leaves the audio device alone.</summary>
+    /// <summary>【作用】Open 启动的子系统集合；Close 只关闭这些，不影响音频设备。</summary>
     private const SDL.InitFlags WindowFlags = SDL.InitFlags.Video | SDL.InitFlags.Events;
 
     public static bool IsOpen => window != IntPtr.Zero;
 
     /// <summary>
-    /// The native window handle, for the one service that still needs an HWND:
-    /// MCI's AVI window ("window avi handle ...").  Zero when SDL is not open or
-    /// the platform has no Win32 window.
+    /// 【作用】原生窗口句柄，供 MCI AVI（window avi handle）使用；未打开或无 Win32 窗口时为 0。
     /// </summary>
+    /// <value>【返回值】HWND；不可用时为 <see cref="IntPtr.Zero"/>。</value>
     public static IntPtr WindowHandle
     {
         get
@@ -50,17 +43,18 @@ internal static unsafe class Display
         }
     }
 
-    /// <summary>Set when the user closes the window; the game loop polls this.</summary>
+    /// <summary>【作用】用户关闭窗口时置位；游戏循环轮询此标志。</summary>
     public static bool CloseRequested;
 
     public static int Width => frameWidth;
     public static int Height => frameHeight;
 
     /// <summary>
-    /// SetMode's DirectDrawCreate + SetCooperativeLevel + SetDisplayMode(320x200,8)
-    /// chain.  Returns 0 on success, -1 when already open (the original returns
-    /// 0FFFFFFFFh for that case).
+    /// 【作用】对应 SetMode 的建窗链（DirectDrawCreate + 协作级 + 显示模式）。
     /// </summary>
+    /// <param name="width">逻辑宽（通常 320）。</param>
+    /// <param name="height">逻辑高（通常 200）。</param>
+    /// <returns>【返回值】0 成功；-1 已打开；其它负值为 SDL 错误。</returns>
     public static int Open(int width, int height)
     {
         if (IsOpen) return -1;

@@ -4,26 +4,7 @@ using System;
 namespace PalLib;
 
 /// <summary>
-/// The sprite blitter behind putp (0x10002E29) and the viewport it clips to.
-///
-/// A sprite is a 16-bit width/height pair followed by a run length encoded
-/// bitmap for all rows:
-///   byte with bit 7 set  -> skip (byte &amp; 0x7F) destination pixels
-///   byte with bit 7 clear-> copy the next (byte &amp; 0x7F) pixels
-/// 0xFF is the transparent colour.
-///
-/// The original decodes one row at a time into word_1000E750 (a 320-pixel line
-/// buffer pre-filled with 0xFF) and then lets one of four row routines copy the
-/// clipped part into the back buffer:
-///
-///   0  copy, 0xFF is transparent
-///   1  keep the high nibble, add the shade byte to the low nibble (clamped)
-///   2  keep the shade's high nibble, subtract the shade's low nibble
-///   3  halve the destination's low nibble (translucency)
-///
-/// Clipping runs against dword_1000E740/E744/E748/E74C (top, bottom, left,
-/// right), which putp copies either from the viewport set by vwindow or -- for
-/// every mode except 0 -- from the full 320x200 screen.
+/// 【作用】RLE 精灵绘制与裁剪视口（putp / vwindow 的实现体）。
 /// </summary>
 internal static unsafe class SpriteBlitter
 {
